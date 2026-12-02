@@ -207,7 +207,9 @@ class AddBookDialogState extends State<AddBookDialog> {
             TextField(
               controller: _titleController,
               textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(labelText: 'Title (e.g., Dune)'),
+              decoration: const InputDecoration(
+                labelText: 'Title (e.g., Dune)',
+              ),
             ),
             const SizedBox(height: 10),
             TextField(

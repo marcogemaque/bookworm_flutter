@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'package:image_cropper/image_cropper.dart';
+import 'package:image/image.dart' as img;
 
 /// Stores user-provided cover images outside SQLite and returns their local path.
 class CoverImageStorage {
@@ -29,13 +30,23 @@ class CoverImageStorage {
     );
     if (cropped == null) return null;
 
-    final source = File(cropped.path);
+    // Apply compression to the bytes we actually persist, rather than relying
+    // only on the platform cropper's compression settings.
+    final croppedBytes = await File(cropped.path).readAsBytes();
+    final decoded = img.decodeImage(croppedBytes);
+    if (decoded == null) {
+      throw const FormatException('Could not decode the cropped cover image.');
+    }
+    final resized = img.copyResize(decoded, width: 600, height: 900);
+    final compressed = img.encodeJpg(resized, quality: 40);
     final directory = await _coverDirectory();
     final destination = path.join(
       directory.path,
       'cover_${DateTime.now().microsecondsSinceEpoch}.jpg',
     );
-    return (await source.copy(destination)).path;
+    final savedFile = File(destination);
+    await savedFile.writeAsBytes(compressed, flush: true);
+    return savedFile.path;
   }
 
   /// Deletes a stored cover only when it is inside this app's cover folder.
