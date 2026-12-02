@@ -3,8 +3,11 @@ import 'package:http/http.dart' as http;
 
 import 'dart:convert';
 
+import 'package:image_picker/image_picker.dart';
+
 import '/data_model/book.dart';
 import '/database_helper.dart';
+import '/cover_image_storage.dart';
 
 class EditBookDialog extends StatefulWidget {
   final Book book;
@@ -25,6 +28,7 @@ class EditBookDialogState extends State<EditBookDialog> {
   late bool _isRead;
   late int _rating;
   late bool _isAudiobook; //new variable we just added
+  String? _coverImagePath;
 
   // Add loading state for when we fetch a new cover
   bool _isLoading = false;
@@ -45,6 +49,7 @@ class EditBookDialogState extends State<EditBookDialog> {
     _isRead = widget.book.isRead;
     _rating = widget.book.rating ?? 0;
     _isAudiobook = widget.book.isAudiobook ?? false;
+    _coverImagePath = widget.book.coverImagePath;
   }
 
   @override
@@ -206,11 +211,21 @@ class EditBookDialogState extends State<EditBookDialog> {
         isRead: _isRead,
         rating: _rating == 0 ? null : _rating,
         coverUrl: finalCoverUrl,
+        coverImagePath: _coverImagePath,
         addedOnDate: widget.book.addedOnDate,
         isAudiobook: _isAudiobook,
       );
 
       await DatabaseHelper.instance.updateBook(updatedBook);
+
+      final previousCoverPath = widget.book.coverImagePath;
+      if (previousCoverPath != null && previousCoverPath != _coverImagePath) {
+        try {
+          await CoverImageStorage.deleteImageFile(previousCoverPath);
+        } catch (e) {
+          debugPrint('Could not remove previous cover file: $e');
+        }
+      }
 
       if (mounted) {
         Navigator.of(context).pop(true);
@@ -225,6 +240,25 @@ class EditBookDialogState extends State<EditBookDialog> {
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  Future<void> _pickCoverImage() async {
+    try {
+      final image = await ImagePicker().pickImage(source: ImageSource.gallery);
+      if (image == null || !mounted) return;
+
+      final savedPath = await CoverImageStorage.saveImageFile(image.path);
+      if (!mounted || savedPath == null) return;
+
+      setState(() => _coverImagePath = savedPath);
+    } catch (e) {
+      debugPrint('Error selecting book cover: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not select the cover image.')),
+        );
       }
     }
   }
@@ -249,7 +283,7 @@ class EditBookDialogState extends State<EditBookDialog> {
               controller: _authorController,
               textCapitalization: TextCapitalization.words,
               decoration: const InputDecoration(
-                labelText: 'Authors: ie. Terry Pratchett, Rincewind',
+                labelText: 'Authors (e.g., Terry Pratchett, Rincewind)',
                 hintText: 'e.g. Rincewind, Terry Pratchett',
               ),
             ),
@@ -257,7 +291,7 @@ class EditBookDialogState extends State<EditBookDialog> {
             TextField(
               controller: _genreController,
               decoration: const InputDecoration(
-                labelText: 'Genres: ie. Sci-Fi, Horror',
+                labelText: 'Genres (e.g., Sci-Fi, Horror)',
                 hintText: 'e.g. Sci-Fi, Horror, Comedy',
               ),
             ),
@@ -337,6 +371,24 @@ class EditBookDialogState extends State<EditBookDialog> {
                 ),
               ),
             ),
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              onPressed: _isLoading ? null : _pickCoverImage,
+              icon: const Icon(Icons.photo_library_outlined),
+              label: Text(
+                _coverImagePath == null
+                    ? 'Choose Cover Image'
+                    : 'Change Cover Image',
+              ),
+            ),
+            if (_coverImagePath != null)
+              OutlinedButton.icon(
+                onPressed: _isLoading
+                    ? null
+                    : () => setState(() => _coverImagePath = null),
+                icon: const Icon(Icons.delete_outline),
+                label: const Text('Remove custom cover'),
+              ),
             const SizedBox(height: 16),
             const Text(
               'Rating',

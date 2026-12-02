@@ -25,10 +25,16 @@ class ExportDataScreenState extends State<ExportDataScreen> {
   void _startDownload() async {
     try {
       List<Book> books = await DatabaseHelper.instance.getAllBooks();
+      final vocabulary = await DatabaseHelper.instance
+          .getAllVocabularyEntries();
       Map<String, dynamic> exportData = {
         'app_name': 'bookworm',
+        'schema_version': 4,
         'export_date': DateTime.now().toIso8601String(),
-        'books': books.map((book) => book.toJson()).toList(),
+        'books': books
+            .map((book) => book.toJson()..remove('coverImagePath'))
+            .toList(),
+        'vocabulary': vocabulary.map((entry) => entry.toMap()).toList(),
       };
       String jsonString = jsonEncode(exportData);
 

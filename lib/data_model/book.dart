@@ -11,6 +11,7 @@ class Book {
   final String? notes;
   final int? rating;
   final String? coverUrl;
+  final String? coverImagePath;
   final DateTime addedOnDate;
   final bool? isAudiobook; // Optional boolean
 
@@ -25,6 +26,7 @@ class Book {
     this.dateFinished,
     this.rating,
     this.coverUrl,
+    this.coverImagePath,
     required this.addedOnDate,
     this.isAudiobook,
   });
@@ -41,6 +43,7 @@ class Book {
       'dateStarted': dateStarted?.millisecondsSinceEpoch,
       'dateFinished': dateFinished?.millisecondsSinceEpoch,
       'coverUrl': coverUrl,
+      'coverImagePath': coverImagePath,
       'addedOnDate': addedOnDate.millisecondsSinceEpoch,
       'isAudiobook': isAudiobook == null ? null : (isAudiobook! ? 1 : 0),
     };
@@ -62,6 +65,7 @@ class Book {
           ? DateTime.fromMillisecondsSinceEpoch(map['dateFinished'] as int)
           : null,
       coverUrl: map['coverUrl'],
+      coverImagePath: map['coverImagePath'],
       addedOnDate: DateTime.fromMillisecondsSinceEpoch(
         map['addedOnDate'] as int,
       ),
@@ -99,12 +103,14 @@ class Book {
       'id': id,
       'title': title,
       'authors': authors,
+      'isRead': isRead,
       'genre': genre,
       'rating': rating,
       'dateStarted': dateStarted?.toIso8601String(),
       'dateFinished': dateFinished?.toIso8601String(), // Fixed typo here
       'notes': notes,
       'coverUrl': coverUrl,
+      'coverImagePath': coverImagePath,
       'addedOnDate': addedOnDate.toIso8601String(),
       'isAudiobook': isAudiobook,
     };
@@ -121,6 +127,7 @@ class Book {
     DateTime? dateStarted,
     DateTime? dateFinished,
     String? coverUrl,
+    String? coverImagePath,
     DateTime? addedOnDate,
     bool? isAudiobook,
   }) {
@@ -135,6 +142,7 @@ class Book {
       dateStarted: dateStarted ?? this.dateStarted,
       dateFinished: dateFinished ?? this.dateFinished,
       coverUrl: coverUrl ?? this.coverUrl,
+      coverImagePath: coverImagePath ?? this.coverImagePath,
       addedOnDate: addedOnDate ?? this.addedOnDate,
       isAudiobook: isAudiobook ?? this.isAudiobook,
     );

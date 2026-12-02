@@ -6,7 +6,7 @@ import 'package:bookworm/mock_data/mock_data.dart';
 
 class DatabaseHelper {
   // Singleton
-  static final int _dbVersion = 3;
+  static final int _dbVersion = 4;
   static final String _tableName = 'books';
   static final String _vocabTableName = 'vocabulary';
   static final DatabaseHelper instance = DatabaseHelper._init();
@@ -49,6 +49,11 @@ class DatabaseHelper {
         )
       ''');
     }
+    if (oldVersion < 4) {
+      await db.execute(
+        'ALTER TABLE $_tableName ADD COLUMN coverImagePath TEXT',
+      );
+    }
   }
 
   Future<void> _onCreate(Database db, int version) async {
@@ -64,6 +69,7 @@ class DatabaseHelper {
         dateStarted INTEGER,
         dateFinished INTEGER,
         coverUrl TEXT,
+        coverImagePath TEXT,
         addedOnDate INTEGER NOT NULL,
         isAudiobook INTEGER
       )

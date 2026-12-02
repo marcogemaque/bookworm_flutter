@@ -207,14 +207,16 @@ class AddBookDialogState extends State<AddBookDialog> {
             TextField(
               controller: _titleController,
               textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(labelText: 'Title: ie. Dune'),
+              decoration: const InputDecoration(
+                labelText: 'Title (e.g., Dune)',
+              ),
             ),
             const SizedBox(height: 10),
             TextField(
               controller: _authorController,
               textCapitalization: TextCapitalization.words,
               decoration: const InputDecoration(
-                labelText: 'Authors: ie. Terry Pratchett, Rincewind',
+                labelText: 'Authors (e.g., Terry Pratchett, Rincewind)',
                 hintText: 'e.g. Rincewind, Terry Pratchett',
               ),
             ),
@@ -223,7 +225,7 @@ class AddBookDialogState extends State<AddBookDialog> {
               controller: _genreController,
               textCapitalization: TextCapitalization.words,
               decoration: const InputDecoration(
-                labelText: 'Genres: ie. Sci-Fi, Horror',
+                labelText: 'Genres (e.g., Sci-Fi, Horror)',
                 hintText: 'e.g. Sci-Fi, Horror, Comedy',
               ),
             ),

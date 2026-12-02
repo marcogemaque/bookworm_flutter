@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
@@ -345,7 +347,22 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             // 1. Background Image covering the ENTIRE card
             Positioned.fill(
-              child: book.coverUrl != null && book.coverUrl!.isNotEmpty
+              child:
+                  book.coverImagePath != null &&
+                      book.coverImagePath!.isNotEmpty &&
+                      File(book.coverImagePath!).existsSync()
+                  ? Image.file(
+                      File(book.coverImagePath!),
+                      key: ValueKey('${book.id}_${book.coverImagePath}'),
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => Container(
+                        color: const Color.fromARGB(255, 249, 245, 240),
+                        child: const Center(
+                          child: Icon(Icons.book, size: 48, color: Colors.grey),
+                        ),
+                      ),
+                    )
+                  : book.coverUrl != null && book.coverUrl!.isNotEmpty
                   ? CachedNetworkImage(
                       key: ValueKey('${book.id}_${book.coverUrl}'),
                       imageUrl: book.coverUrl!,
