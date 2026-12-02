@@ -387,7 +387,7 @@ class EditBookDialogState extends State<EditBookDialog> {
                     ? null
                     : () => setState(() => _coverImagePath = null),
                 icon: const Icon(Icons.delete_outline),
-                label: const Text('Remove custom cover (use URL)'),
+                label: const Text('Remove custom cover'),
               ),
             const SizedBox(height: 16),
             const Text(

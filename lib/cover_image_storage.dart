@@ -16,9 +16,9 @@ class CoverImageStorage {
       compressFormat: ImageCompressFormat.jpg,
       // Book covers are displayed relatively small; cap the stored resolution
       // as well as JPEG quality so high-resolution camera photos stay compact.
-      maxWidth: 800,
-      maxHeight: 1200,
-      compressQuality: 75,
+      maxWidth: 600,
+      maxHeight: 900,
+      compressQuality: 40,
       uiSettings: [
         AndroidUiSettings(
           toolbarTitle: 'Crop book cover',
