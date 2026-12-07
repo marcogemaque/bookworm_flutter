@@ -30,23 +30,37 @@ class CoverImageStorage {
     );
     if (cropped == null) return null;
 
-    // Apply compression to the bytes we actually persist, rather than relying
-    // only on the platform cropper's compression settings.
-    final croppedBytes = await File(cropped.path).readAsBytes();
-    final decoded = img.decodeImage(croppedBytes);
-    if (decoded == null) {
-      throw const FormatException('Could not decode the cropped cover image.');
+    try {
+      // Apply compression to the bytes we actually persist, rather than relying
+      // only on the platform cropper's compression settings.
+      final croppedBytes = await File(cropped.path).readAsBytes();
+      final decoded = img.decodeImage(croppedBytes);
+      if (decoded == null) {
+        throw const FormatException(
+          'Could not decode the cropped cover image.',
+        );
+      }
+      final resized = img.copyResize(decoded, width: 600, height: 900);
+      final compressed = img.encodeJpg(resized, quality: 40);
+      final directory = await _coverDirectory();
+      final destination = path.join(
+        directory.path,
+        'cover_${DateTime.now().microsecondsSinceEpoch}.jpg',
+      );
+      final savedFile = File(destination);
+      await savedFile.writeAsBytes(compressed, flush: true);
+      return savedFile.path;
+      //added cleanup
+    } finally {
+      // The cropper writes a temporary file; the app only retains its own
+      // compressed copy in book_covers.
+      try {
+        final croppedFile = File(cropped.path);
+        if (await croppedFile.exists()) await croppedFile.delete();
+      } on FileSystemException {
+        // Cache cleanup is best-effort and should not mask processing errors.
+      }
     }
-    final resized = img.copyResize(decoded, width: 600, height: 900);
-    final compressed = img.encodeJpg(resized, quality: 40);
-    final directory = await _coverDirectory();
-    final destination = path.join(
-      directory.path,
-      'cover_${DateTime.now().microsecondsSinceEpoch}.jpg',
-    );
-    final savedFile = File(destination);
-    await savedFile.writeAsBytes(compressed, flush: true);
-    return savedFile.path;
   }
 
   /// Deletes a stored cover only when it is inside this app's cover folder.
