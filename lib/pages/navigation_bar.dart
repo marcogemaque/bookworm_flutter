@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:bookworm/pages/homepage.dart';
 import 'package:bookworm/pages/summary.dart';
 import 'package:bookworm/pages/export_data.dart';
+import 'package:bookworm/pages/import_data.dart';
 import 'package:bookworm/pages/vocabulary.dart';
 
 // my other pages
@@ -134,6 +135,11 @@ class AppScaffold extends StatelessWidget {
                 context,
                 const ExportDataScreen(),
               ), // Replace with your actual page
+            ),
+            ListTile(
+              leading: const Icon(Icons.upload_file),
+              title: const Text('Import Data'),
+              onTap: () => _navigateTo(context, const ImportDataScreen()),
             ),
             ListTile(
               leading: const Icon(Icons.book_rounded),

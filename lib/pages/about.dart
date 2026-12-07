@@ -54,7 +54,7 @@ class AboutPage extends StatelessWidget {
               ),
             ),
             Text(
-              'Version 1.0.0+2',
+              'Version 1.0.0+7',
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 24),
@@ -94,10 +94,10 @@ class AboutPage extends StatelessWidget {
                     const SizedBox(height: 12),
 
                     // The List
-                    _buildFutureItem("Added Audiobooks as an option."),
-                    _buildFutureItem("Capitalized Authors, Title and Genre."),
-                    _buildFutureItem("Improved label hints."),
-                    _buildFutureItem("Improved dashboard."),
+                    _buildFutureItem("Import data that you have exported now."),
+                    _buildFutureItem("Add your own covers to the book."),
+                    _buildFutureItem("Other Minor improvements."),
+                    _buildFutureItem("What are you doing here, nosey."),
                   ],
                 ),
               ),
