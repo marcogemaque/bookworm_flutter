@@ -127,8 +127,6 @@ List<Book> getMockBooks() {
 }
 
 List<VocabularyEntry> getMockVocabulary() {
-  final now = DateTime.now();
-
   return [
     VocabularyEntry(
       word: 'Epistolary',

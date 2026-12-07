@@ -56,6 +56,13 @@ class DatabaseHelper {
     }
   }
 
+  @visibleForTesting
+  static Future<void> upgradeDatabaseForTesting(
+    Database db,
+    int oldVersion,
+    int newVersion,
+  ) => instance._upgradeDB(db, oldVersion, newVersion);
+
   Future<void> _onCreate(Database db, int version) async {
     await db.execute('''
       CREATE TABLE $_tableName (
