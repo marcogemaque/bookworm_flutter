@@ -11,26 +11,27 @@ class CoverImageStorage {
 
   /// Opens the crop UI and saves a 2:3 JPEG; returns null if the user cancels.
   static Future<String?> saveImageFile(String sourcePath) async {
-    final cropped = await ImageCropper().cropImage(
-      sourcePath: sourcePath,
-      aspectRatio: const CropAspectRatio(ratioX: 2, ratioY: 3),
-      compressFormat: ImageCompressFormat.jpg,
-      // Book covers are displayed relatively small; cap the stored resolution
-      // as well as JPEG quality so high-resolution camera photos stay compact.
-      maxWidth: 600,
-      maxHeight: 900,
-      compressQuality: 40,
-      uiSettings: [
-        AndroidUiSettings(
-          toolbarTitle: 'Crop book cover',
-          lockAspectRatio: true,
-        ),
-        IOSUiSettings(title: 'Crop book cover', aspectRatioLockEnabled: true),
-      ],
-    );
-    if (cropped == null) return null;
-
+    CroppedFile? cropped;
     try {
+      cropped = await ImageCropper().cropImage(
+        sourcePath: sourcePath,
+        aspectRatio: const CropAspectRatio(ratioX: 2, ratioY: 3),
+        compressFormat: ImageCompressFormat.jpg,
+        // Book covers are displayed relatively small; cap the stored resolution
+        // as well as JPEG quality so high-resolution camera photos stay compact.
+        maxWidth: 600,
+        maxHeight: 900,
+        compressQuality: 40,
+        uiSettings: [
+          AndroidUiSettings(
+            toolbarTitle: 'Crop book cover',
+            lockAspectRatio: true,
+          ),
+          IOSUiSettings(title: 'Crop book cover', aspectRatioLockEnabled: true),
+        ],
+      );
+      if (cropped == null) return null;
+
       // Apply compression to the bytes we actually persist, rather than relying
       // only on the platform cropper's compression settings.
       final croppedBytes = await File(cropped.path).readAsBytes();
@@ -50,16 +51,14 @@ class CoverImageStorage {
       final savedFile = File(destination);
       await savedFile.writeAsBytes(compressed, flush: true);
       return savedFile.path;
-      //added cleanup
     } finally {
-      // The cropper writes a temporary file; the app only retains its own
-      // compressed copy in book_covers.
-      try {
-        final croppedFile = File(cropped.path);
-        if (await croppedFile.exists()) await croppedFile.delete();
-      } on FileSystemException {
-        // Cache cleanup is best-effort and should not mask processing errors.
-      }
+      // image_picker_android copies selected media into the app's cache. Only
+      // delete this input when it is under our temporary directory; never
+      // remove an arbitrary path supplied by a caller.
+      await _deleteTemporaryFile(sourcePath);
+      // The cropper also writes a temporary result; retain only our compressed
+      // copy in book_covers.
+      if (cropped != null) await _deleteTemporaryFile(cropped.path);
     }
   }
 
@@ -78,5 +77,21 @@ class CoverImageStorage {
     final directory = Directory(path.join(documents.path, 'book_covers'));
     if (!await directory.exists()) await directory.create(recursive: true);
     return directory;
+  }
+
+  static Future<void> _deleteTemporaryFile(String filePath) async {
+    try {
+      final temporaryDirectory = await getTemporaryDirectory();
+      final file = File(filePath);
+      if (!path.isWithin(
+        path.normalize(temporaryDirectory.path),
+        path.normalize(file.absolute.path),
+      )) {
+        return;
+      }
+      if (await file.exists()) await file.delete();
+    } on FileSystemException {
+      // Cache cleanup is best-effort and should not mask processing errors.
+    }
   }
 }
