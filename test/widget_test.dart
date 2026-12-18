@@ -97,7 +97,7 @@ void main() {
       authors: ['A. Reader'],
       addedOnDate: DateTime(2025, 5, 1),
       isWishlist: true,
-      coverUrl: 'https://example.org/cover.jpg',
+      coverUrl: 'https://covers.openlibrary.org/b/id/123-M.jpg',
     );
     final id = await db.insertBook(wish);
     addTearDown(() => db.deleteBook(wish.copyWith(id: id)));

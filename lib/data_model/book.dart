@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import '../cover_url.dart';
+
 class Book {
   final int? id;
   final String title;
@@ -68,7 +70,7 @@ class Book {
       dateFinished: map['dateFinished'] != null
           ? DateTime.fromMillisecondsSinceEpoch(map['dateFinished'] as int)
           : null,
-      coverUrl: map['coverUrl'],
+      coverUrl: trustedCoverUrl(map['coverUrl']),
       coverImagePath: map['coverImagePath'],
       addedOnDate: DateTime.fromMillisecondsSinceEpoch(
         map['addedOnDate'] as int,

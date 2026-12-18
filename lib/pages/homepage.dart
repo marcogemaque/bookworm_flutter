@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
 import 'navigation_bar.dart';
+import '../cover_cache.dart';
 import '../data_model/book.dart';
 import '../database_helper.dart';
 import 'book_details.dart';
@@ -407,6 +408,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     )
                   : book.coverUrl != null && book.coverUrl!.isNotEmpty
                   ? CachedNetworkImage(
+                      cacheManager: coverCache,
                       key: ValueKey('${book.id}_${book.coverUrl}'),
                       imageUrl: book.coverUrl!,
                       fit: BoxFit.cover, // Fills the entire space

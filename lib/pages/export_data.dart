@@ -29,7 +29,7 @@ class ExportDataScreenState extends State<ExportDataScreen> {
           .getAllVocabularyEntries();
       Map<String, dynamic> exportData = {
         'app_name': 'bookworm',
-        'schema_version': 4,
+        'schema_version': 5,
         'export_date': DateTime.now().toIso8601String(),
         'books': books
             .map((book) => book.toJson()..remove('coverImagePath'))

@@ -1,9 +1,11 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../cover_url.dart';
 import '../database_helper.dart';
 import 'navigation_bar.dart';
 
@@ -15,6 +17,7 @@ class ImportDataScreen extends StatefulWidget {
 }
 
 class _ImportDataScreenState extends State<ImportDataScreen> {
+  static const _maxImportBytes = 10000000; // 10 MB
   bool _isImporting = false;
 
   Future<void> _chooseFile() async {
@@ -23,11 +26,22 @@ class _ImportDataScreenState extends State<ImportDataScreen> {
         type: FileType.custom,
         allowedExtensions: ['json'],
       );
-      if (result.isEmpty) return;
+      if (result.isEmpty || !mounted) return;
       setState(() => _isImporting = true);
 
-      final bytes = await result.single.readAsBytes();
-      final decoded = jsonDecode(utf8.decode(bytes));
+      final file = result.single;
+      const tooLarge = FormatException(
+        'The JSON file must be 10 MB or smaller.',
+      );
+      if ((file.lengthSync() ?? 0) > _maxImportBytes) throw tooLarge;
+
+      // The picker may omit the size, so enforce the limit while reading too.
+      final bytes = BytesBuilder();
+      await for (final chunk in file.readAsByteStream()) {
+        if (bytes.length + chunk.length > _maxImportBytes) throw tooLarge;
+        bytes.add(chunk);
+      }
+      final decoded = jsonDecode(utf8.decode(bytes.takeBytes()));
       if (decoded is! Map<String, dynamic> ||
           decoded['app_name'] != 'bookworm' ||
           decoded['books'] is! List ||
@@ -76,7 +90,11 @@ class _ImportDataScreenState extends State<ImportDataScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Unable to import file: $error'),
+            content: Text(
+              error is FormatException
+                  ? 'Unable to import file: ${error.message}'
+                  : 'Unable to import file: $error',
+            ),
             backgroundColor: Colors.red,
           ),
         );
@@ -104,7 +122,7 @@ class _ImportDataScreenState extends State<ImportDataScreen> {
       'rating': source['rating'],
       'dateStarted': date(source['dateStarted'])?.millisecondsSinceEpoch,
       'dateFinished': date(source['dateFinished'])?.millisecondsSinceEpoch,
-      'coverUrl': source['coverUrl'],
+      'coverUrl': trustedCoverUrl(source['coverUrl']),
       'coverImagePath': null,
       'addedOnDate': DateTime.parse(source['addedOnDate'] as String)
           .millisecondsSinceEpoch,
@@ -147,7 +165,7 @@ class _ImportDataScreenState extends State<ImportDataScreen> {
           Text('Import JSON', style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 24),
           Text(
-            'Choose a Bookworm JSON export to add its books and vocabulary to your library. Existing data will not be replaced.',
+            'Choose a Bookworm JSON export (up to 10 MB) to add its books and vocabulary to your library. Existing data will not be replaced.',
             textAlign: TextAlign.center,
             style: GoogleFonts.lato(fontSize: 16, height: 1.5),
           ),
