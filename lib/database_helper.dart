@@ -125,10 +125,14 @@ class DatabaseHelper {
   }
 
   // DELETE: Removes a book ID from the database
-  Future<int> deleteBook(Book book) async {
+  Future<int> deleteBook(Book book, {bool fromWishlist = false}) async {
     Database db = await instance.database;
     if (book.id == null) return 0;
-    return await db.delete(_tableName, where: "id=?", whereArgs: [book.id]);
+    return db.delete(
+      _tableName,
+      where: fromWishlist ? 'id = ? AND isWishlist = 1' : 'id = ?',
+      whereArgs: [book.id],
+    );
   }
 
   final wishlistPromotions = ValueNotifier<int>(0);

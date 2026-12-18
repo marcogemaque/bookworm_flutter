@@ -48,6 +48,37 @@ class _WishlistPageState extends State<WishlistPage> {
     }
   }
 
+  Future<void> _removeBook(Book book) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Remove from wishlist?'),
+        scrollable: true,
+        content: Text('Remove “${book.title}” from your wishlist?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await _db.deleteBook(book, fromWishlist: true);
+      if (mounted) _reload();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not remove the wishlist book.')),
+      );
+    }
+  }
+
   Future<void> _addBook(BuildContext context) async {
     final form = GlobalKey<FormState>();
     var title = '';
@@ -146,11 +177,17 @@ class _WishlistPageState extends State<WishlistPage> {
               ),
               const SizedBox(height: 16),
               if (books.isEmpty) const Text('Tap + to add your first book.'),
+              if (books.isNotEmpty)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 12),
+                  child: Text('Press and hold a book to remove it.'),
+                ),
               for (final book in books)
                 WishlistCard(
                   title: book.title,
                   author: book.authors?.join(', ') ?? '',
                   onAdd: () => _addToLibrary(book),
+                  onRemove: () => _removeBook(book),
                 ),
             ],
           );
@@ -164,12 +201,14 @@ class WishlistCard extends StatelessWidget {
   final String title;
   final String author;
   final VoidCallback onAdd;
+  final VoidCallback onRemove;
 
   const WishlistCard({
     super.key,
     required this.title,
     required this.author,
     required this.onAdd,
+    required this.onRemove,
   });
 
   @override
@@ -183,6 +222,7 @@ class WishlistCard extends StatelessWidget {
         side: BorderSide(color: Colors.grey.shade200),
       ),
       child: ListTile(
+        onLongPress: onRemove,
         contentPadding: const EdgeInsets.symmetric(horizontal: 12),
         leading: Container(
           width: 48,

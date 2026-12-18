@@ -58,6 +58,30 @@ void main() {
     },
   );
 
+  testWidgets('wishlist removal requires confirmation', (tester) async {
+    final db = DatabaseHelper.instance;
+    final wish = Book(
+      title: 'Later',
+      isWishlist: true,
+      addedOnDate: DateTime(2025),
+    );
+    final id = await db.insertBook(wish);
+    addTearDown(() => db.deleteBook(wish.copyWith(id: id)));
+    await tester.pumpWidget(const MaterialApp(home: WishlistPage()));
+    await tester.pumpAndSettle();
+    await tester.longPress(find.text('Later'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect((await db.getWishlistBooks()).single.id, id);
+    await tester.longPress(find.text('Later'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove'));
+    await tester.pumpAndSettle();
+    expect(find.byType(WishlistCard), findsNothing);
+    expect(await db.getAllBooks(), isEmpty);
+  });
+
   testWidgets(
     'failed cover lookup allows promotion; stale save cannot overwrite it',
     (tester) async {
@@ -82,6 +106,7 @@ void main() {
       expect((await db.getBooks()).single.coverUrl, isNull);
       final stale = original.copyWith(isWishlist: false);
       expect(await db.updateBook(stale, fromWishlist: true), 0);
+      expect(await db.deleteBook(original, fromWishlist: true), 0);
       final saved = (await db.getAllBooks()).single;
       expect(saved.id, id);
       expect(saved.title, 'Revised title');

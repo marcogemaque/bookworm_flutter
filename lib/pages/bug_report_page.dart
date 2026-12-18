@@ -74,7 +74,7 @@ class _BugReportPageState extends State<BugReportPage> {
               ),
             ),
             Text(
-              'Version 0.0.1b',
+              'Version 1.2.0+11',
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 24),

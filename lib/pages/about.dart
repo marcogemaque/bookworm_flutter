@@ -54,7 +54,7 @@ class AboutPage extends StatelessWidget {
               ),
             ),
             Text(
-              'Version 1.1.0+10',
+              'Version 1.2.0+11',
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 24),
