@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
 import 'navigation_bar.dart';
+import '../cover_cache.dart';
 import '../data_model/book.dart';
 import '../database_helper.dart';
 import 'book_details.dart';
@@ -33,6 +34,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   List<Book> _books = [];
+  final _expandedYears = <String>{DateTime.now().year.toString()};
   bool _isLoading = true;
 
   BookSortOption _readingNowSort = BookSortOption.dateAddedDesc;
@@ -41,7 +43,14 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    DatabaseHelper.instance.wishlistPromotions.addListener(_loadBooks);
     _loadBooks();
+  }
+
+  @override
+  void dispose() {
+    DatabaseHelper.instance.wishlistPromotions.removeListener(_loadBooks);
+    super.dispose();
   }
 
   Future<void> _loadBooks() async {
@@ -178,7 +187,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Padding(
       padding: const EdgeInsets.all(12.0),
       child: CustomScrollView(
-        scrollCacheExtent: ScrollCacheExtent.pixels(1500.0),
+        scrollCacheExtent: ScrollCacheExtent.pixels(1000.0),
         slivers: [
           if (readingNow.isNotEmpty) ...[
             SliverToBoxAdapter(
@@ -202,9 +211,16 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SliverToBoxAdapter(child: SizedBox(height: 16)),
             for (final year in years) ...[
-              SliverToBoxAdapter(child: _buildYearSubHeader(year)),
-              _buildBookSliverGrid(readGroupedByYear[year]!),
-              const SliverToBoxAdapter(child: SizedBox(height: 24)),
+              SliverToBoxAdapter(
+                child: _buildYearSubHeader(
+                  year,
+                  readGroupedByYear[year]!.length,
+                ),
+              ),
+              if (_expandedYears.contains(year)) ...[
+                _buildBookSliverGrid(readGroupedByYear[year]!),
+                const SliverToBoxAdapter(child: SizedBox(height: 24)),
+              ],
             ],
           ],
         ],
@@ -308,16 +324,29 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildYearSubHeader(String year) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 8.0),
-      child: Text(
-        year,
-        style: const TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
-          color: Colors.black87,
+  Widget _buildYearSubHeader(String year, int count) {
+    final expanded = _expandedYears.contains(year);
+    return Semantics(
+      expanded: expanded,
+      button: true,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+        title: Text(
+          '$year ($count)',
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: Colors.black87,
+          ),
         ),
+        trailing: Icon(expanded ? Icons.expand_less : Icons.expand_more),
+        onTap: () => setState(() {
+          if (expanded) {
+            _expandedYears.remove(year);
+          } else {
+            _expandedYears.add(year);
+          }
+        }),
       ),
     );
   }
@@ -351,19 +380,35 @@ class _HomeScreenState extends State<HomeScreen> {
                   book.coverImagePath != null &&
                       book.coverImagePath!.isNotEmpty &&
                       File(book.coverImagePath!).existsSync()
-                  ? Image.file(
-                      File(book.coverImagePath!),
-                      key: ValueKey('${book.id}_${book.coverImagePath}'),
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) => Container(
-                        color: const Color.fromARGB(255, 249, 245, 240),
-                        child: const Center(
-                          child: Icon(Icons.book, size: 48, color: Colors.grey),
-                        ),
-                      ),
+                  ? LayoutBuilder(
+                      builder: (context, constraints) {
+                        // The 2:3 cover fills the wider 3:4 card by width.
+                        final width =
+                            (constraints.maxWidth *
+                                    MediaQuery.devicePixelRatioOf(context))
+                                .ceil();
+                        return Image.file(
+                          File(book.coverImagePath!),
+                          key: ValueKey('${book.id}_${book.coverImagePath}'),
+                          cacheWidth: width > 0 && width < 600 ? width : null,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) =>
+                              Container(
+                                color: const Color.fromARGB(255, 249, 245, 240),
+                                child: const Center(
+                                  child: Icon(
+                                    Icons.book,
+                                    size: 48,
+                                    color: Colors.grey,
+                                  ),
+                                ),
+                              ),
+                        );
+                      },
                     )
                   : book.coverUrl != null && book.coverUrl!.isNotEmpty
                   ? CachedNetworkImage(
+                      cacheManager: coverCache,
                       key: ValueKey('${book.id}_${book.coverUrl}'),
                       imageUrl: book.coverUrl!,
                       fit: BoxFit.cover, // Fills the entire space

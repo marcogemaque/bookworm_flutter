@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:bookworm/database_helper.dart';
+import 'package:bookworm/data_model/book.dart';
 
 void main() {
   setUpAll(() {
@@ -10,9 +10,9 @@ void main() {
     databaseFactory = databaseFactoryFfiNoIsolate;
   });
 
-  for (final oldVersion in [1, 2, 3]) {
+  for (final oldVersion in [1, 2, 3, 4]) {
     test(
-      'upgrades database v$oldVersion to v4 and preserves book data',
+      'upgrades database v$oldVersion to v5 and preserves book data',
       () async {
         final db = await openDatabase(
           inMemoryDatabasePath,
@@ -31,7 +31,7 @@ void main() {
           },
         );
 
-        await DatabaseHelper.upgradeDatabaseForTesting(db, oldVersion, 4);
+        await DatabaseHelper.upgradeDatabaseForTesting(db, oldVersion, 5);
 
         final columns = (await db.rawQuery('PRAGMA table_info(books)'))
             .map((column) => column['name'])
@@ -41,6 +41,8 @@ void main() {
         final books = await db.query('books');
         expect(books, hasLength(1));
         expect(books.single['title'], 'Legacy book');
+        expect(books.single['isRead'], 1);
+        expect(books.single['isWishlist'], 0);
         expect(books.single['notes'], 'Keep this note');
         expect(books.single['isAudiobook'], isNull);
         expect(books.single['coverImagePath'], isNull);
@@ -58,45 +60,50 @@ void main() {
     );
   }
 
-  test('fresh v4 database has the current schema', () async {
-    final db = await openDatabase(
-      inMemoryDatabasePath,
-      version: 4,
-      onCreate: (db, version) async {
-        await db.execute('''
-          CREATE TABLE books (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            title TEXT NOT NULL,
-            authors TEXT,
-            isRead INTEGER NOT NULL DEFAULT 0,
-            genre TEXT,
-            rating INTEGER,
-            notes TEXT,
-            dateStarted INTEGER,
-            dateFinished INTEGER,
-            coverUrl TEXT,
-            coverImagePath TEXT,
-            addedOnDate INTEGER NOT NULL,
-            isAudiobook INTEGER
-          )
-        ''');
-        await _createVocabularyTable(db);
-      },
-    );
+  test(
+    'fresh v5 database keeps wishlist books unread until promoted',
+    () async {
+      final db = await openDatabase(
+        inMemoryDatabasePath,
+        version: 5,
+        onCreate: DatabaseHelper.createDatabaseForTesting,
+      );
+      final wish = Book(
+        title: 'Later',
+        isWishlist: true,
+        addedOnDate: DateTime.now(),
+      );
+      final id = await db.insert('books', wish.toMap());
+      final saved = Book.fromMap((await db.query('books')).single);
+      expect(saved.isRead, isFalse);
+      expect(saved.toJson()['isWishlist'], isTrue);
+      await expectLater(
+        db.update('books', {'isRead': 1}),
+        throwsA(isA<DatabaseException>()),
+      );
+      await db.update(
+        'books',
+        saved.copyWith(isWishlist: false, isRead: true).toMap(),
+      );
+      final promoted = Book.fromMap((await db.query('books')).single);
+      expect(promoted.id, id);
+      expect(promoted.isRead, isTrue);
+      expect(promoted.isWishlist, isFalse);
 
-    expect(
-      (await db.rawQuery('PRAGMA table_info(books)'))
-          .map((column) => column['name']),
-      containsAll(['coverImagePath', 'isAudiobook']),
-    );
-    expect(
-      await db.rawQuery(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name='vocabulary'",
-      ),
-      hasLength(1),
-    );
-    await db.close();
-  });
+      expect(
+        (await db.rawQuery('PRAGMA table_info(books)'))
+            .map((column) => column['name']),
+        containsAll(['coverImagePath', 'isAudiobook']),
+      );
+      expect(
+        await db.rawQuery(
+          "SELECT name FROM sqlite_master WHERE type='table' AND name='vocabulary'",
+        ),
+        hasLength(1),
+      );
+      await db.close();
+    },
+  );
 }
 
 Future<void> _createLegacyBooksTable(Database db, int version) async {
@@ -115,6 +122,7 @@ Future<void> _createLegacyBooksTable(Database db, int version) async {
       coverUrl TEXT,
       addedOnDate INTEGER NOT NULL
       $audiobookColumn
+      ${version >= 4 ? ', coverImagePath TEXT' : ''}
     )
   ''');
 }

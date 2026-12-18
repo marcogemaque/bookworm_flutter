@@ -6,7 +6,10 @@ import 'package:bookworm/mock_data/mock_data.dart';
 
 class DatabaseHelper {
   // Singleton
-  static final int _dbVersion = 4;
+  static const int _dbVersion = 5;
+  static const _wishlistColumn =
+      'isWishlist INTEGER NOT NULL DEFAULT 0 '
+      'CHECK (isWishlist IN (0, 1) AND (isWishlist = 0 OR isRead = 0))';
   static final String _tableName = 'books';
   static final String _vocabTableName = 'vocabulary';
   static final DatabaseHelper instance = DatabaseHelper._init();
@@ -54,6 +57,9 @@ class DatabaseHelper {
         'ALTER TABLE $_tableName ADD COLUMN coverImagePath TEXT',
       );
     }
+    if (oldVersion < 5 && newVersion >= 5) {
+      await db.execute('ALTER TABLE $_tableName ADD COLUMN $_wishlistColumn');
+    }
   }
 
   @visibleForTesting
@@ -63,6 +69,10 @@ class DatabaseHelper {
     int newVersion,
   ) => instance._upgradeDB(db, oldVersion, newVersion);
 
+  @visibleForTesting
+  static Future<void> createDatabaseForTesting(Database db, int version) =>
+      instance._onCreate(db, version);
+
   Future<void> _onCreate(Database db, int version) async {
     await db.execute('''
       CREATE TABLE $_tableName (
@@ -70,6 +80,7 @@ class DatabaseHelper {
         title TEXT NOT NULL,
         authors TEXT,
         isRead INTEGER NOT NULL DEFAULT 0,
+        $_wishlistColumn,
         genre TEXT,
         rating INTEGER,
         notes TEXT,
@@ -98,14 +109,19 @@ class DatabaseHelper {
     return await db.insert(_tableName, book.toMap());
   }
 
-  // READ: Gets all books from the database
-  Future<List<Book>> getBooks() async {
-    Database db = await instance.database;
-    final List<Map<String, dynamic>> maps = await db.query(_tableName);
+  Future<List<Book>> getBooks() => _queryBooks(where: 'isWishlist = 0');
 
-    return List.generate(maps.length, (i) {
-      return Book.fromMap(maps[i]);
-    });
+  Future<List<Book>> getWishlistBooks() => _queryBooks(
+    where: 'isWishlist = 1',
+    orderBy: 'addedOnDate DESC, id DESC',
+  );
+
+  Future<List<Book>> getAllBooks() => _queryBooks();
+
+  Future<List<Book>> _queryBooks({String? where, String? orderBy}) async {
+    final db = await database;
+    final rows = await db.query(_tableName, where: where, orderBy: orderBy);
+    return rows.map(Book.fromMap).toList();
   }
 
   // DELETE: Removes a book ID from the database
@@ -115,16 +131,19 @@ class DatabaseHelper {
     return await db.delete(_tableName, where: "id=?", whereArgs: [book.id]);
   }
 
-  //we added this so people can edit a book
-  Future<int> updateBook(Book book) async {
+  final wishlistPromotions = ValueNotifier<int>(0);
+
+  Future<int> updateBook(Book book, {bool fromWishlist = false}) async {
     Database db = await instance.database;
     if (book.id == null) return 0;
-    return await db.update(
+    final count = await db.update(
       _tableName,
       book.toMap(),
-      where: 'id = ?',
+      where: fromWishlist ? 'id = ? AND isWishlist = 1' : 'id = ?',
       whereArgs: [book.id],
     );
+    if (fromWishlist && count == 1) wishlistPromotions.value++;
+    return count;
   }
 
   //we created this so people can edit a vocabulary word
@@ -139,19 +158,11 @@ class DatabaseHelper {
     );
   }
 
-  Future<List<Book>> getAllBooks() async {
-    final db = await database;
-    final List<Map<String, dynamic>> maps = await db.query(_tableName);
-    return List.generate(maps.length, (i) {
-      return Book.fromMap(maps[i]);
-    });
-  }
-
   Future<void> seedDatabaseIfEmpty() async {
     if (kReleaseMode) return;
 
     try {
-      final existingBooks = await getBooks();
+      final existingBooks = await getAllBooks();
 
       if (existingBooks.isEmpty) {
         debugPrint('Database is empty. Seeding with mock books...');

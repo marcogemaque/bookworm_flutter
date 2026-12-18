@@ -123,6 +123,34 @@ List<Book> getMockBooks() {
       coverUrl: 'https://covers.openlibrary.org/b/id/8229423-M.jpg',
       addedOnDate: now.subtract(const Duration(days: 60)),
     ),
+    ...getMockArchiveBooks(),
+  ];
+}
+
+List<Book> getMockArchiveBooks() {
+  const archive = [
+    ('The Glass Orchard', 8665647),
+    ('Paper Moons', 10521268),
+    ('The Last Tram', 8229423),
+    ('Saltwater Maps', 7222246),
+    ('Lantern Hill', 8545635),
+    ('A Quiet Harbor', 9880936),
+    ('Winter Letters', 9255668),
+    ('The Copper Key', 8231898),
+  ];
+  return [
+    for (final (index, (title, coverId)) in archive.indexed)
+      Book(
+        title: title,
+        coverUrl: 'https://covers.openlibrary.org/b/id/$coverId-M.jpg',
+        authors: [index.isEven ? 'Sam Reed' : 'Alex Lane'],
+        isRead: true,
+        dateStarted: DateTime(2025 - index ~/ 4, index % 4 * 3 + 2, 1),
+        dateFinished: DateTime(2025 - index ~/ 4, index % 4 * 3 + 2, 18),
+        genre: ['Fiction'],
+        rating: 3 + index % 3,
+        addedOnDate: DateTime(2025 - index ~/ 4, 1, 1),
+      ),
   ];
 }
 

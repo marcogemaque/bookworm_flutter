@@ -99,7 +99,7 @@ class EditBookDialogState extends State<EditBookDialog> {
         'limit': '5',
       });
 
-      final response = await http.get(uri);
+      final response = await http.get(uri).timeout(const Duration(seconds: 8));
       if (response.statusCode != 200) return null;
 
       final data = jsonDecode(response.body);
@@ -193,9 +193,15 @@ class EditBookDialogState extends State<EditBookDialog> {
 
       String? finalCoverUrl = widget.book.coverUrl;
 
-      // If Title or Author changed, fetch a new cover URL
-      if (newTitle != widget.book.title || newAuthorString != oldAuthorString) {
+      final needsCover =
+          widget.book.isWishlist &&
+          _coverImagePath == null &&
+          (finalCoverUrl == null || finalCoverUrl.isEmpty);
+      if (needsCover ||
+          newTitle != widget.book.title ||
+          newAuthorString != oldAuthorString) {
         finalCoverUrl = await fetchBookCoverUrl(newTitle, newAuthorString);
+        if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
       }
 
       final updatedBook = Book(
@@ -209,6 +215,7 @@ class EditBookDialogState extends State<EditBookDialog> {
         dateStarted: _selectedStartDate,
         dateFinished: _selectedEndDate,
         isRead: _isRead,
+        isWishlist: false,
         rating: _rating == 0 ? null : _rating,
         coverUrl: finalCoverUrl,
         coverImagePath: _coverImagePath,
@@ -216,7 +223,11 @@ class EditBookDialogState extends State<EditBookDialog> {
         isAudiobook: _isAudiobook,
       );
 
-      await DatabaseHelper.instance.updateBook(updatedBook);
+      final count = await DatabaseHelper.instance.updateBook(
+        updatedBook,
+        fromWishlist: widget.book.isWishlist,
+      );
+      if (count != 1) throw StateError('Book no longer available');
 
       final previousCoverPath = widget.book.coverImagePath;
       if (previousCoverPath != null && previousCoverPath != _coverImagePath) {
@@ -268,7 +279,9 @@ class EditBookDialogState extends State<EditBookDialog> {
     return AlertDialog(
       backgroundColor: const Color.fromARGB(255, 226, 211, 176),
       surfaceTintColor: Colors.transparent,
-      title: const Text('Edit Book Details'),
+      title: Text(
+        widget.book.isWishlist ? 'Add to My Books' : 'Edit Book Details',
+      ),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -466,7 +479,9 @@ class EditBookDialogState extends State<EditBookDialog> {
                     color: Colors.white,
                   ),
                 )
-              : const Text('Save Changes'),
+              : Text(
+                  widget.book.isWishlist ? 'Add to My Books' : 'Save Changes',
+                ),
         ),
       ],
     );

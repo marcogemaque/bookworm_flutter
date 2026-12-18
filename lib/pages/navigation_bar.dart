@@ -7,6 +7,7 @@ import 'package:bookworm/pages/summary.dart';
 import 'package:bookworm/pages/export_data.dart';
 import 'package:bookworm/pages/import_data.dart';
 import 'package:bookworm/pages/vocabulary.dart';
+import 'package:bookworm/pages/wishlist.dart';
 
 // my other pages
 import 'bug_report_page.dart';
@@ -102,6 +103,12 @@ class AppScaffold extends StatelessWidget {
                 context,
                 const HomeScreen(),
               ), // Replace with your actual page
+            ),
+            ListTile(
+              leading: const Icon(Icons.bookmark_border),
+              title: const Text('Wishlist'),
+              selected: selectedIndex == 5,
+              onTap: () => _navigateTo(context, const WishlistPage()),
             ),
             ListTile(
               leading: const Icon(Icons.summarize),

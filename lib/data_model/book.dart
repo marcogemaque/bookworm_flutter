@@ -1,10 +1,13 @@
 import 'dart:convert';
 
+import '../cover_url.dart';
+
 class Book {
   final int? id;
   final String title;
   final List<String>? authors;
   final bool isRead;
+  final bool isWishlist;
   final DateTime? dateStarted;
   final DateTime? dateFinished;
   final List<String> genre;
@@ -20,6 +23,7 @@ class Book {
     required this.title,
     this.authors,
     this.isRead = false,
+    this.isWishlist = false,
     this.genre = const [],
     this.notes,
     this.dateStarted,
@@ -37,6 +41,7 @@ class Book {
       'title': title,
       'authors': jsonEncode(authors),
       'isRead': isRead ? 1 : 0,
+      'isWishlist': isWishlist ? 1 : 0,
       'genre': jsonEncode(genre),
       'notes': notes,
       'rating': rating,
@@ -55,6 +60,7 @@ class Book {
       title: map['title'],
       authors: _safeDecodeNullable(map['authors']),
       isRead: map['isRead'] == 1,
+      isWishlist: map['isWishlist'] == 1,
       genre: _safeDecode(map['genre']),
       notes: map['notes'],
       rating: map['rating'],
@@ -64,7 +70,7 @@ class Book {
       dateFinished: map['dateFinished'] != null
           ? DateTime.fromMillisecondsSinceEpoch(map['dateFinished'] as int)
           : null,
-      coverUrl: map['coverUrl'],
+      coverUrl: trustedCoverUrl(map['coverUrl']),
       coverImagePath: map['coverImagePath'],
       addedOnDate: DateTime.fromMillisecondsSinceEpoch(
         map['addedOnDate'] as int,
@@ -104,6 +110,7 @@ class Book {
       'title': title,
       'authors': authors,
       'isRead': isRead,
+      'isWishlist': isWishlist,
       'genre': genre,
       'rating': rating,
       'dateStarted': dateStarted?.toIso8601String(),
@@ -121,6 +128,7 @@ class Book {
     String? title,
     List<String>? authors,
     bool? isRead,
+    bool? isWishlist,
     List<String>? genre,
     String? notes,
     int? rating,
@@ -136,6 +144,7 @@ class Book {
       title: title ?? this.title,
       authors: authors ?? this.authors,
       isRead: isRead ?? this.isRead,
+      isWishlist: isWishlist ?? this.isWishlist,
       genre: genre ?? this.genre,
       notes: notes ?? this.notes,
       rating: rating ?? this.rating,
