@@ -98,6 +98,7 @@ class _ImportDataScreenState extends State<ImportDataScreen> {
       'title': title,
       'authors': jsonEncode(source['authors']),
       'isRead': source['isRead'] == true ? 1 : 0,
+      'isWishlist': source['isWishlist'] == true ? 1 : 0,
       'genre': jsonEncode(source['genre'] ?? const []),
       'notes': source['notes'],
       'rating': source['rating'],

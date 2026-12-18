@@ -32,8 +32,15 @@ class _SummaryScreenState extends State<SummaryScreen> {
   @override
   void initState() {
     super.initState();
+    DatabaseHelper.instance.wishlistPromotions.addListener(_loadBooks);
     _loadBooks();
     intValue = Random().nextInt(funnySentences.length);
+  }
+
+  @override
+  void dispose() {
+    DatabaseHelper.instance.wishlistPromotions.removeListener(_loadBooks);
+    super.dispose();
   }
 
   Future<void> _loadBooks() async {
